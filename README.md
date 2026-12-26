@@ -2,7 +2,24 @@
 
 The Unicode Bidirectional Algorithm for Swift, the same on every platform: paragraph direction, embedding levels, bracket pairs, line reordering, and mirroring, exactly as Unicode Standard Annex #9 defines them for one pinned Unicode version, and held to Unicode's own conformance files. No dependencies. Works on macOS, iOS, and Linux.
 
-Status: 0.1.0. See `ROADMAP.md` and `STATUS.md`. License: MIT. Conformance data: Unicode 18.0.0 (see `Tests/Conformance/SOURCE.md`).
+Status: 0.1.1. See `ROADMAP.md` and `STATUS.md`. License: MIT. Conformance data: Unicode 18.0.0 (see `Tests/Conformance/SOURCE.md`).
+
+## Installation
+
+Add the package to your `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/BITS-Freeware/swift-unicode-bidi.git", from: "0.1.1"),
+],
+targets: [
+    .target(name: "MyTarget", dependencies: [
+        .product(name: "UnicodeBidi", package: "swift-unicode-bidi"),
+    ]),
+]
+```
+
+Then `import UnicodeBidi`. Requires Swift 5.10+ on macOS 13+, iOS 16+, or Linux.
 
 ## Usage
 

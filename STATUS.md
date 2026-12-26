@@ -3,11 +3,11 @@
 - **Current milestone:** M8 (Harden the gates, 0.1.1) — done: the conformance gates can fail, they run through the public API, the no-strong case is in the benchmark, the deliberate-break check passed, CHANGELOG has 0.1.1, and tag `v0.1.1` is on `cfdf65a` (CI green on both platforms). All milestones M0–M8 are complete.
 - **Last done:** both conformance tests fail on any unlisted failing line and on any listed line that passes, and `testExpectedFailuresListIsValid` checks every entry names a real data line. Both oracles run through `resolveText` (public API, line range covering the whole paragraph). The benchmark measures the 10 MB no-strong pathological case at 5 MB and 10 MB with the same 2.2x growth gate (mixed 2.00x, no-strong 1.99x locally; two warmups and best of five to damp shared-runner noise). A deliberately broken W4 (reversed locally, not committed) made CI fail on 8 unlisted failing lines, then the revert went green.
 - **Blocked on:** nothing.
-- **Next step:** none — the roadmap is complete. The remaining item is the maintainer's: move the repository to BITS-Freeware (see below).
+- **Next step:** none — the roadmap is complete, and the repository moved to BITS-Freeware/swift-unicode-bidi on 2026-12-26.
 
 ## Needs the Maintainer
 
-- Move the repository to BITS-Freeware (the ROADMAP's closing step). The library is complete, tagged `v0.1.1`, and green on both platforms; the move is a GitHub setting I cannot change.
+- Nothing.
 
 ## Starting pass counts (2026-12-12)
 
@@ -46,3 +46,4 @@ levels and visual order.
 - 2026-12-26: M8 hardened gates (fail on unlisted failures, public API,
   no-strong benchmark case, deliberate-break check), CHANGELOG 0.1.1, tag
   v0.1.1 on cfdf65a (CI green). Roadmap complete.
+- 2026-12-26: moved to BITS-Freeware/swift-unicode-bidi; README install section and status.
