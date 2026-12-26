@@ -2,6 +2,31 @@
 
 swift-unicode-bidi follows [Semantic Versioning](https://semver.org/).
 
+## 0.1.1 — 2026-12-12
+
+A hardening release: the conformance gates now catch regressions, and they
+prove the shipped public API rather than the internal functions.
+
+### Changed
+
+- Both conformance tests fail on any failing line `expected-failures.txt`
+  does not list, and on any listed line that starts passing, so the list
+  only ever shrinks. `testExpectedFailuresListIsValid` checks that every
+  entry names a real data line in its file.
+- Both oracles run through the public API (`resolveText` with a line range
+  covering the whole paragraph), so the shipped entry points — levels,
+  visual order, and index maps — are what's proved. The internal checks
+  remain as unit tests.
+- The benchmark measures the ROADMAP's 10 MB no-strong pathological case
+  (spaces, punctuation, digits, and brackets only) at 5 MB and 10 MB with
+  the same 2.2x growth gate as the mixed content; `docs/PERF.md` records
+  both. Quick mode runs both growth checks.
+
+### Verified
+
+- A deliberately broken weak rule (W4 reversed locally, not committed) makes
+  CI fail on the unlisted failing lines, confirming the gates can fail.
+
 ## 0.1.0 — 2026-12-12
 
 The first release: the Unicode Bidirectional Algorithm (UAX #9) for Unicode
