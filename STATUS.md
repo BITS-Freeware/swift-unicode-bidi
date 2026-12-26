@@ -1,13 +1,13 @@
 # Status
 
-- **Current milestone:** M8 (Harden the gates, 0.1.1). M0 to M7 are done and `v0.1.0` is tagged, but a review found the conformance tests can't fail on a regression; see ROADMAP M8.
-- **Last done:** the README documents the public API with concrete examples; every example that shows a result is verified against the real API by `ReadmeExampleTests` (six tests). `CHANGELOG.md` records 0.1.0. Tag `v0.1.0` is pushed on `8042c8f` (CI green: 52 unit tests, both oracles passing, `expected-failures.txt` empty, benchmark growth 1.98x under the 2.2x limit).
+- **Current milestone:** M8 (Harden the gates, 0.1.1) — done: the conformance gates can fail, they run through the public API, the no-strong case is in the benchmark, the deliberate-break check passed, CHANGELOG has 0.1.1, and tag `v0.1.1` is on `cfdf65a` (CI green on both platforms). All milestones M0–M8 are complete.
+- **Last done:** both conformance tests fail on any unlisted failing line and on any listed line that passes, and `testExpectedFailuresListIsValid` checks every entry names a real data line. Both oracles run through `resolveText` (public API, line range covering the whole paragraph). The benchmark measures the 10 MB no-strong pathological case at 5 MB and 10 MB with the same 2.2x growth gate (mixed 2.00x, no-strong 1.99x locally; two warmups and best of five to damp shared-runner noise). A deliberately broken W4 (reversed locally, not committed) made CI fail on 8 unlisted failing lines, then the revert went green.
 - **Blocked on:** nothing.
-- **Next step:** M8 step 1: make both conformance tests fail on any unlisted failing line.
+- **Next step:** none — the roadmap is complete. The remaining item is the maintainer's: move the repository to BITS-Freeware (see below).
 
 ## Needs the Maintainer
 
-- Nothing yet. The move to BITS-Freeware waits for M8.
+- Move the repository to BITS-Freeware (the ROADMAP's closing step). The library is complete, tagged `v0.1.1`, and green on both platforms; the move is a GitHub setting I cannot change.
 
 ## Starting pass counts (2026-12-12)
 
@@ -43,3 +43,6 @@ levels and visual order.
 - 2026-12-12: M7 README API guide + examples test, CHANGELOG, tag v0.1.0 on
   8042c8f (CI green). Roadmap complete.
 - 2026-12-12: review of 0.1.0: oracles pass, but the tests only assert passed > 0 and bypass the public API; M8 added.
+- 2026-12-26: M8 hardened gates (fail on unlisted failures, public API,
+  no-strong benchmark case, deliberate-break check), CHANGELOG 0.1.1, tag
+  v0.1.1 on cfdf65a (CI green). Roadmap complete.
