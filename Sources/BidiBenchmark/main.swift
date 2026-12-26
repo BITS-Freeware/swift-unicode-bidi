@@ -77,11 +77,13 @@ func resolveAndReorder(_ text: String, base: Int) -> (seconds: Double, checksum:
 /// best time and the byte count.
 func measure(_ label: String, _ targetScalars: Int,
              build: (Int) -> String = buildMixedText,
-             samples: Int = 3) -> (seconds: Double, bytes: Int) {
+             samples: Int = 5) -> (seconds: Double, bytes: Int) {
     let text = build(targetScalars)
     let byteCount = text.utf8.count
     let base = paragraphLevel(of: text)?.level ?? 0
-    // Warm up: one run so the tables are decoded and the allocator is warm.
+    // Warm up: two runs so the tables are decoded, the allocator is warm,
+    // and any first-touch page faults are done.
+    _ = resolveAndReorder(text, base: base)
     _ = resolveAndReorder(text, base: base)
     var best = Double.greatestFiniteMagnitude
     for _ in 0..<samples {
