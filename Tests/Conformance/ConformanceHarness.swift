@@ -29,17 +29,26 @@ final class ConformanceHarnessTests: XCTestCase {
     }
 
     func testExpectedFailuresListIsValid() throws {
-        // The expected-failures list must exist and every entry must name a
-        // line that is currently expected to fail. M0: the algorithm is not
-        // implemented, so every line is expected to fail.
+        // Every entry must name a real data line in its file (M8): a listed
+        // line number that is not a data line means the list drifted from the
+        // file, which is a test bug, not an expected failure.
         let text = try Conformance.loadRawText("expected-failures.txt")
-        var entries = 0
-        for line in text.split(separator: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
-            entries += 1
+        let entries = parseExpectedFailures(text)
+        let bidiLines = dataLineNumbers(of: try Conformance.loadRawText("BidiTest.txt"))
+        let characterLines = dataLineNumbers(of: try Conformance.loadRawText("BidiCharacterTest.txt"))
+
+        var invalid: [String] = []
+        for entry in entries {
+            let valid = entry.file == "BidiTest.txt" ? bidiLines : characterLines
+            if !valid.contains(entry.lineNumber) {
+                invalid.append("\(entry.file) line \(entry.lineNumber): \(entry.reason)")
+            }
         }
-        print("[conformance] expected-failures.txt: \(entries) entries")
+        if !invalid.isEmpty {
+            XCTFail("expected-failures.txt names lines that are not data lines: "
+                + invalid.prefix(5).joined(separator: "; "))
+        }
+        print("[conformance] expected-failures.txt: \(entries.count) entries, all valid")
     }
 }
 

@@ -132,6 +132,14 @@ final class BidiTestExplicitTests: XCTestCase {
         var failed = 0
         var skipped = 0
         var firstFailures: [String] = []
+        // The failing line numbers, checked against expected-failures.txt.
+        var failedLines: [Int] = []
+        var firstUnexpectedPasses: [Int] = []
+        // The expected-failures list for this file.
+        let expected = Set(parseExpectedFailures(
+            try Conformance.loadRawText("expected-failures.txt"))
+            .filter { $0.file == "BidiTest.txt" }
+            .map { $0.lineNumber })
 
         // The M3 gate: every BidiTest.txt line whose classes need no bracket
         // pairs. The file's header states its inputs contain no paired
@@ -177,7 +185,12 @@ final class BidiTestExplicitTests: XCTestCase {
             var failedBase = -1
             var gotOrder: [Int] = []
             for bitLevel in bases {
-                levels = resolveParagraphLevels(of: input, baseLevel: bitLevel)
+                // M8: run the oracle through the public API — resolveText
+                // with a line range covering the whole paragraph — so the
+                // shipped entry points are what's proved.
+                let resolved = resolveText(input, baseLevel: bitLevel,
+                                           lines: [0..<input.unicodeScalars.count])
+                levels = resolved.levels
                 guard levels.count == c.expectedLevels.count else { match = false; failedBase = bitLevel; break }
                 for (got, want) in zip(levels, c.expectedLevels) {
                     if want == -1 {
@@ -189,18 +202,22 @@ final class BidiTestExplicitTests: XCTestCase {
                 if !match { break }
                 // The visual order (L2), compared when the block has one.
                 // @Reorder indexes the INPUT string (zero-based), with the
-                // `x` (removed) items skipped — exactly what visualOrder
-                // returns: the input indices of the kept characters, in
-                // display order.
+                // `x` (removed) items skipped — exactly what the resolved
+                // text's visual order is: the input indices of the kept
+                // characters, in display order.
                 if let wantOrder = c.expectedOrder {
-                    gotOrder = visualOrder(levels: levels)
+                    gotOrder = resolved.visualOrder
                     if gotOrder != wantOrder { match = false; failedBase = bitLevel; break }
                 }
             }
             if match {
                 passed += 1
+                if expected.contains(c.lineNumber) {
+                    firstUnexpectedPasses.append(c.lineNumber)
+                }
             } else {
                 failed += 1
+                failedLines.append(c.lineNumber)
                 if firstFailures.count < 5 {
                     firstFailures.append("line \(c.lineNumber): [\(c.rawLine)] bitset=\(c.bitset) base=\(failedBase) got=\(levels)/\(gotOrder) want=\(c.expectedLevels)/\(c.expectedOrder ?? [])")
                 }
@@ -208,8 +225,16 @@ final class BidiTestExplicitTests: XCTestCase {
         }
         print("[conformance] BidiTest.txt explicit: \(passed) passed, \(failed) failed, \(skipped) skipped (of \(cases.count))")
         for f in firstFailures { print("[conformance] FAIL \(f)") }
-        // M2: the explicit-level cases should pass. Report but don't fail yet
-        // (the weak/neutral cases will fail until M3/M4).
-        XCTAssertGreaterThan(passed, 0)
+
+        // M8: the gate can fail. Every failing line must be listed in
+        // expected-failures.txt, and every listed line must pass (the list
+        // only ever shrinks).
+        let unlisted = failedLines.filter { !expected.contains($0) }
+        if !unlisted.isEmpty {
+            XCTFail("\(unlisted.count) failing BidiTest.txt lines are not listed in expected-failures.txt, e.g. \(unlisted.prefix(5))")
+        }
+        if !firstUnexpectedPasses.isEmpty {
+            XCTFail("\(firstUnexpectedPasses.count) listed BidiTest.txt lines now pass; remove them from expected-failures.txt: \(firstUnexpectedPasses.prefix(5))")
+        }
     }
 }

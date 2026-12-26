@@ -82,6 +82,14 @@ final class BidiCharacterTestTests: XCTestCase {
         var passed = 0
         var failed = 0
         var firstFailures: [String] = []
+        // The failing line numbers, checked against expected-failures.txt.
+        var failedLines: [Int] = []
+        var firstUnexpectedPasses: [Int] = []
+        // The expected-failures list for this file.
+        let expected = Set(parseExpectedFailures(
+            try Conformance.loadRawText("expected-failures.txt"))
+            .filter { $0.file == "BidiCharacterTest.txt" }
+            .map { $0.lineNumber })
 
         for c in cases {
             var input = ""
@@ -104,7 +112,12 @@ final class BidiCharacterTestTests: XCTestCase {
                 }
                 continue
             }
-            let levels = resolveParagraphLevels(of: input, baseLevel: baseLevel)
+            // M8: run the oracle through the public API — resolveText with a
+            // line range covering the whole paragraph — so the shipped entry
+            // points are what's proved.
+            let resolved = resolveText(input, baseLevel: baseLevel,
+                                       lines: [0..<input.unicodeScalars.count])
+            let levels = resolved.levels
             var match = levels.count == c.expectedLevels.count
             if match {
                 for (got, want) in zip(levels, c.expectedLevels) {
@@ -113,15 +126,18 @@ final class BidiCharacterTestTests: XCTestCase {
             }
             var gotOrder: [Int] = []
             if match {
-                // The visual order (L2): the indices of the non-removed
-                // characters, left to right as displayed.
-                gotOrder = visualOrder(levels: levels)
+                // The visual order (L2) from the resolved text.
+                gotOrder = resolved.visualOrder
                 if gotOrder != c.expectedOrder { match = false }
             }
             if match {
                 passed += 1
+                if expected.contains(c.lineNumber) {
+                    firstUnexpectedPasses.append(c.lineNumber)
+                }
             } else {
                 failed += 1
+                failedLines.append(c.lineNumber)
                 if firstFailures.count < 5 {
                     firstFailures.append("line \(c.lineNumber): [\(text.split(separator: "\n", omittingEmptySubsequences: false)[c.lineNumber - 1])] dir=\(c.direction) got=\(levels)/\(gotOrder) want=\(c.expectedLevels)/\(c.expectedOrder)")
                 }
@@ -129,6 +145,16 @@ final class BidiCharacterTestTests: XCTestCase {
         }
         print("[conformance] BidiCharacterTest.txt: \(passed) passed, \(failed) failed (of \(cases.count))")
         for f in firstFailures { print("[conformance] FAIL \(f)") }
-        XCTAssertGreaterThan(passed, 0)
+
+        // M8: the gate can fail. Every failing line must be listed in
+        // expected-failures.txt, and every listed line must pass (the list
+        // only ever shrinks).
+        let unlisted = failedLines.filter { !expected.contains($0) }
+        if !unlisted.isEmpty {
+            XCTFail("\(unlisted.count) failing BidiCharacterTest.txt lines are not listed in expected-failures.txt, e.g. \(unlisted.prefix(5))")
+        }
+        if !firstUnexpectedPasses.isEmpty {
+            XCTFail("\(firstUnexpectedPasses.count) listed BidiCharacterTest.txt lines now pass; remove them from expected-failures.txt: \(firstUnexpectedPasses.prefix(5))")
+        }
     }
 }
