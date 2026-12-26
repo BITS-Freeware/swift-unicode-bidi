@@ -40,6 +40,23 @@ func buildMixedText(_ targetScalars: Int) -> String {
     return text
 }
 
+/// Build a paragraph of `targetScalars` scalars with no strong characters:
+/// spaces, punctuation, and other neutrals only, so P3 gives the base level
+/// and every character is neutral (M8's pathological no-strong case).
+func buildNoStrongText(_ targetScalars: Int) -> String {
+    let pattern: [Unicode.Scalar] = [" ", "!", ",", ".", "1", "2", "(", ")"]
+    var scalars: [Unicode.Scalar] = []
+    scalars.reserveCapacity(targetScalars)
+    var i = 0
+    while scalars.count < targetScalars {
+        scalars.append(pattern[i % pattern.count])
+        i += 1
+    }
+    var text = ""
+    text.unicodeScalars.append(contentsOf: scalars)
+    return text
+}
+
 /// Resolve and reorder `text`, returning the elapsed seconds and a checksum
 /// of the result so the work is not optimised away.
 func resolveAndReorder(_ text: String, base: Int) -> (seconds: Double, checksum: Int) {
@@ -58,8 +75,10 @@ func resolveAndReorder(_ text: String, base: Int) -> (seconds: Double, checksum:
 /// and first-touch page faults, so the growth ratio reflects the algorithm's
 /// true scaling rather than machine noise on a shared runner. Returns the
 /// best time and the byte count.
-func measure(_ label: String, _ targetScalars: Int, samples: Int = 3) -> (seconds: Double, bytes: Int) {
-    let text = buildMixedText(targetScalars)
+func measure(_ label: String, _ targetScalars: Int,
+             build: (Int) -> String = buildMixedText,
+             samples: Int = 3) -> (seconds: Double, bytes: Int) {
+    let text = build(targetScalars)
     let byteCount = text.utf8.count
     let base = paragraphLevel(of: text)?.level ?? 0
     // Warm up: one run so the tables are decoded and the allocator is warm.
@@ -76,27 +95,29 @@ func measure(_ label: String, _ targetScalars: Int, samples: Int = 3) -> (second
     return (best, byteCount)
 }
 
+/// The 5 MB -> 10 MB growth check for one content kind. Exits non-zero when
+/// the growth exceeds the 2.2x limit.
+func growthCheck(_ label: String, build: (Int) -> String) {
+    let s5 = measure(label + " 5MB", 5_000_000, build: build)
+    let s10 = measure(label + " 10MB", 10_000_000, build: build)
+    let growth = s10.seconds / s5.seconds
+    print(String(format: "%@ growth 5MB->10MB: %.2fx (limit 2.2x)", label, growth))
+    if growth > 2.2 {
+        FileHandle.standardError.write(Data("benchmark: \(label) growth \(String(format: "%.2f", growth))x exceeds 2.2x\n".utf8))
+        exit(1)
+    }
+}
+
 let quick = CommandLine.arguments.contains("--quick")
 
 if quick {
-    // Quick mode: the growth check only (5 MB and 10 MB), no 10 MB repeat.
-    let s5 = measure("5MB", 5_000_000)
-    let s10 = measure("10MB", 10_000_000)
-    let growth = s10.seconds / s5.seconds
-    print(String(format: "growth 5MB->10MB: %.2fx (limit 2.2x)", growth))
-    if growth > 2.2 {
-        FileHandle.standardError.write(Data("benchmark: growth \(String(format: "%.2f", growth))x exceeds 2.2x\n".utf8))
-        exit(1)
-    }
+    // Quick mode: the growth checks for both content kinds (mixed and
+    // no-strong), 5 MB and 10 MB each.
+    growthCheck("mixed", build: buildMixedText)
+    growthCheck("no-strong", build: buildNoStrongText)
     exit(0)
 }
 
-// Full mode: the 10 MB benchmark plus the growth check, for docs/PERF.md.
-let s5 = measure("5MB", 5_000_000)
-let s10 = measure("10MB", 10_000_000)
-let growth = s10.seconds / s5.seconds
-print(String(format: "growth 5MB->10MB: %.2fx (limit 2.2x)", growth))
-if growth > 2.2 {
-    FileHandle.standardError.write(Data("benchmark: growth \(String(format: "%.2f", growth))x exceeds 2.2x\n".utf8))
-    exit(1)
-}
+// Full mode: both content kinds, for docs/PERF.md.
+growthCheck("mixed", build: buildMixedText)
+growthCheck("no-strong", build: buildNoStrongText)
